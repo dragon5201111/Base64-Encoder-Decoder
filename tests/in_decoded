@@ -1,0 +1,78 @@
+# Fake AStar module
+# Copyright 2025 Example Corp
+# This is a mock implementation for testing and learning only
+
+from heapq import heappush, heappop
+from typing import Dict, Tuple, List, Iterable, Callable, Optional, Set
+
+Grid = Iterable[Iterable[int]]  # 0 walkable 1 blocked
+Coord = Tuple[int, int]
+Cost = float
+Heuristic = Callable[[Coord, Coord], Cost]
+
+def manhattan(a: Coord, b: Coord) -> Cost:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+def neighbors(coord: Coord, grid: Grid) -> Iterable[Coord]:
+    rows = len(grid)
+    cols = len(grid[0])
+    r, c = coord
+    for dr, dc in ((1,0),(-1,0),(0,1),(0,-1)):
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 0:
+            yield (nr, nc)
+
+def reconstruct_path(came_from: Dict[Coord, Coord], current: Coord) -> List[Coord]:
+    path: List[Coord] = [current]
+    while current in came_from:
+        current = came_from[current]
+        path.append(current)
+    path.reverse()
+    return path
+
+def a_star(start: Coord,
+           goal: Coord,
+           grid: Grid,
+           heuristic: Heuristic = manhattan) -> Optional[List[Coord]]:
+    """
+    Mock A star search.
+    Returns the list of coordinates from start to goal if reachable, else None.
+    """
+    open_heap: List[Tuple[Cost, Coord]] = []
+    g_score: Dict[Coord, Cost] = {start: 0.0}
+    f_score: Dict[Coord, Cost] = {start: heuristic(start, goal)}
+    came_from: Dict[Coord, Coord] = {}
+    closed: Set[Coord] = set()
+
+    heappush(open_heap, (f_score[start], start))
+
+    while open_heap:
+        current_f, current = heappop(open_heap)
+        if current == goal:
+            return reconstruct_path(came_from, current)
+
+        if current in closed:
+            continue
+        closed.add(current)
+
+        for nb in neighbors(current, grid):
+            tentative_g = g_score[current] + 1.0  # uniform cost for grid edges
+            if tentative_g < g_score.get(nb, float('inf')):
+                came_from[nb] = current
+                g_score[nb] = tentative_g
+                f_score[nb] = tentative_g + heuristic(nb, goal)
+                heappush(open_heap, (f_score[nb], nb))
+
+    return None
+
+# Usage example
+if __name__ == "__main__":
+    sample_grid = [
+        [0,0,0,0,0],
+        [0,1,1,1,0],
+        [0,0,0,1,0],
+        [0,1,0,0,0],
+        [0,0,0,1,0],
+    ]
+    path = a_star((0,0), (4,4), sample_grid)
+    print("Path found:", path)
